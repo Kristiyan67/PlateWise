@@ -1,0 +1,76 @@
+﻿@model RecipeDetailsModel
+
+@{
+    ViewData["Title"] = Model.Title;
+
+    var difficultyClass = Model.Difficulty switch
+    {
+        Difficulty.Easy => "text-bg-success",
+        Difficulty.Medium => "text-bg-warning",
+        _ => "text-bg-danger"
+    };
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <img src="@Model.ImageUrl" alt="@Model.Title" class="recipe-hero-image mb-3"
+                 referrerpolicy="no-referrer" />
+        }
+
+        <h1 class="h2">@Model.Title</h1>
+
+        <div class="mb-3">
+            <span class="badge text-bg-light border">@Model.CategoryName</span>
+            <span class="badge @difficultyClass">@Model.Difficulty</span>
+        </div>
+
+        <p class="lead">@Model.Description</p>
+
+        <h2 class="h5 mt-4">Instructions</h2>
+        <p class="preserve-lines">@Model.Instructions</p>
+
+        <p class="text-muted small mt-4">
+            By @Model.AuthorName on @Model.CreatedOn.ToString("MMM d, yyyy")
+        </p>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li><i class="bi bi-clock"></i> Prep: @Model.PreparationTimeMinutes min</li>
+                    <li><i class="bi bi-fire"></i> Cooking: @Model.CookingTimeMinutes min</li>
+                    <li><i class="bi bi-people"></i> Servings: @Model.Servings</li>
+                    <li>
+                        <i class="bi bi-star-fill text-warning"></i>
+                        @if (Model.ReviewsCount > 0)
+                        {
+                            <span>@Model.AverageRating.ToString("0.0") (@Model.ReviewsCount reviews)</span>
+                        }
+                        else
+                        {
+                            <span>No reviews yet</span>
+                        }
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Ingredients</h2>
+                <ul class="list-group list-group-flush">
+                    @foreach (var ingredient in Model.Ingredients)
+                    {
+                        <li class="list-group-item px-0">
+                            <strong>@ingredient.Quantity.ToString("0.##") @ingredient.Unit.ToShortText()</strong>
+                            @ingredient.IngredientName
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
