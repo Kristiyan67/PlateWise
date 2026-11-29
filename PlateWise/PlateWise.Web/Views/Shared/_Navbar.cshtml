@@ -15,6 +15,15 @@
                 <li class="nav-item">
                     <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Recipes" asp-action="Index">Recipes</a>
+                </li>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Recipes" asp-action="Create">Add recipe</a>
+                    </li>
+                }
             </ul>
 
             <partial name="_LoginPartial" />
