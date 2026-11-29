@@ -23,6 +23,7 @@
     <ProjectReference Include="..\PlateWise.Common\PlateWise.Common.csproj" />
     <ProjectReference Include="..\PlateWise.Data\PlateWise.Data.csproj" />
     <ProjectReference Include="..\PlateWise.Services\PlateWise.Services.csproj" />
+    <ProjectReference Include="..\PlateWise.Web\PlateWise.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
