@@ -1,0 +1,17 @@
+﻿using PlateWise.Services.Contracts;
+using PlateWise.Services.Implementations;
+
+namespace PlateWise.Web.Infrastructure
+{
+    public static class ServiceCollectionExtensions
+    {
+        public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+        {
+            services.AddScoped<IRecipeService, RecipeService>();
+            services.AddScoped<ICategoryService, CategoryService>();
+            services.AddScoped<IIngredientService, IngredientService>();
+
+            return services;
+        }
+    }
+}

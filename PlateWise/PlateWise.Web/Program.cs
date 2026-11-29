@@ -31,6 +31,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.AddApplicationServices();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews(options =>
 {
