@@ -2,6 +2,8 @@
 using PlateWise.Services.Contracts;
 using PlateWise.Services.Models.Recipes;
 using Microsoft.EntityFrameworkCore;
+using PlateWise.Data.Models;
+using PlateWise.Services.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -77,6 +79,91 @@ namespace PlateWise.Services.Implementations
                         .ToList()
                 })
                 .FirstOrDefaultAsync();
+        }
+
+        public async Task<int> CreateAsync(RecipeFormModel model, string authorId)
+        {
+            ArgumentNullException.ThrowIfNull(model);
+            ArgumentException.ThrowIfNullOrWhiteSpace(authorId);
+
+            var categoryExists = await context.Categories
+                .AnyAsync(c => c.Id == model.CategoryId && !c.IsDeleted);
+
+            if (!categoryExists)
+            {
+                throw new BusinessRuleException("The selected category does not exist.");
+            }
+
+            await EnsureIngredientsAreValidAsync(model.Ingredients);
+
+            var recipe = new Recipe
+            {
+                Title = model.Title.Trim(),
+                Description = model.Description.Trim(),
+                Instructions = model.Instructions.Trim(),
+                PreparationTimeMinutes = model.PreparationTimeMinutes,
+                CookingTimeMinutes = model.CookingTimeMinutes,
+                Servings = model.Servings,
+                Difficulty = model.Difficulty,
+                ImageUrl = NormalizeImageUrl(model.ImageUrl),
+                CategoryId = model.CategoryId,
+                AuthorId = authorId,
+                RecipeIngredients = model.Ingredients
+                    .Select(i => new RecipeIngredient
+                    {
+                        IngredientId = i.IngredientId,
+                        Quantity = i.Quantity,
+                        Unit = i.Unit
+                    })
+                    .ToList()
+            };
+
+            context.Recipes.Add(recipe);
+            await context.SaveChangesAsync();
+
+            return recipe.Id;
+        }
+
+        private async Task EnsureIngredientsAreValidAsync(List<RecipeIngredientInputModel> ingredients)
+        {
+            if (ingredients.Count == 0)
+            {
+                throw new BusinessRuleException("A recipe needs at least one ingredient.");
+            }
+
+            var ids = ingredients.Select(i => i.IngredientId).ToList();
+
+            if (ids.Distinct().Count() != ids.Count)
+            {
+                throw new BusinessRuleException("Each ingredient can be added only once.");
+            }
+
+            var existingCount = await context.Ingredients.CountAsync(i => ids.Contains(i.Id));
+
+            if (existingCount != ids.Count)
+            {
+                throw new BusinessRuleException("One or more selected ingredients do not exist.");
+            }
+        }
+
+        private static string? NormalizeImageUrl(string? imageUrl)
+        {
+            if (string.IsNullOrWhiteSpace(imageUrl))
+            {
+                return null;
+            }
+
+            var trimmed = imageUrl.Trim();
+
+            var isValid = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+            if (!isValid)
+            {
+                throw new BusinessRuleException("The image URL must be a valid http or https address.");
+            }
+
+            return trimmed;
         }
     }
 }

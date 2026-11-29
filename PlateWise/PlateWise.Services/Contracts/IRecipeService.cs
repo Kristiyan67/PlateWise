@@ -10,5 +10,7 @@ namespace PlateWise.Services.Contracts
         Task<IReadOnlyList<RecipeCardModel>> GetLatestAsync(int count);
 
         Task<RecipeDetailsModel?> GetDetailsAsync(int id);
+
+        Task<int> CreateAsync(RecipeFormModel model, string authorId);
     }
 }
