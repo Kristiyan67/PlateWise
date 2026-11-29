@@ -72,6 +72,9 @@ IIngredientService | Ingredient lookup for forms
 - Passwords are hashed by ASP.NET Identity; account lockout after repeated failed logins
 - Login errors are generic, so registered emails can't be discovered
 - returnUrl is checked with Url.IsLocalUrl, preventing open redirects
+- Recipe author is taken from the authenticated user's claim, never from the form
+- Enum values and ingredient ids are validated on the server to prevent parameter tampering
+- Image URLs are restricted to http/https
 
 ## Seeding
 
@@ -98,3 +101,12 @@ Run all tests:
 ## Setup Instructions
 
 ## Deployment
+
+## Features
+
+## Features
+
+- Registration, login and logout with ASP.NET Identity and two roles (User, Administrator)
+- Browse recipes and view details with ingredients, times, difficulty and rating summary
+- Create recipes with a dynamic ingredient list (add and remove rows, default units)
+- Plain-text rendering of user content: HTML tags such as <script> or <br /> are escaped, and line breaks are kept with CSS
