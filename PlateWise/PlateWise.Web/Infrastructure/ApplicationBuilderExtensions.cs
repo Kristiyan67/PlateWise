@@ -15,6 +15,7 @@ namespace PlateWise.Web.Infrastructure
 
             var context = services.GetRequiredService<PlateWiseDbContext>();
             await context.Database.MigrateAsync();
+            await ReferenceDataSeeder.SeedAsync(context);
 
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
