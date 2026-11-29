@@ -1,0 +1,52 @@
+﻿@using System.Globalization
+@model IngredientRowViewModel
+
+<div class="ingredient-row row g-2 align-items-start mb-2">
+    <input type="hidden" name="Ingredients.Index" value="@(Model.Index)" />
+
+    <div class="col-12 col-md-5">
+        <select name="Ingredients[@(Model.Index)].IngredientId" class="form-select ingredient-select"
+                aria-label="Ingredient"
+                data-val="true"
+                data-val-range="Please select an ingredient."
+                data-val-range-min="1"
+                data-val-range-max="2147483647">
+            <option value="0" data-unit="">Select ingredient</option>
+            @foreach (var option in Model.Options)
+            {
+                <option value="@option.Id" data-unit="@((int)option.DefaultUnit)"
+                        selected="@(option.Id == Model.Input.IngredientId)">@option.Name</option>
+            }
+        </select>
+        <span class="text-danger small field-validation-valid"
+              data-valmsg-for="Ingredients[@(Model.Index)].IngredientId" data-valmsg-replace="true"></span>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <input type="number" step="any" class="form-control" placeholder="Quantity" aria-label="Quantity"
+               name="Ingredients[@(Model.Index)].Quantity"
+               value="@(Model.Input.Quantity > 0 ? Model.Input.Quantity.ToString(CultureInfo.InvariantCulture) : "")"
+               data-val="true"
+               data-val-required="Quantity is required."
+               data-val-range="Quantity must be between @ValidationConstants.RecipeIngredient.MinQuantity.ToString(CultureInfo.InvariantCulture) and @ValidationConstants.RecipeIngredient.MaxQuantity.ToString(CultureInfo.InvariantCulture)."
+               data-val-range-min="@ValidationConstants.RecipeIngredient.MinQuantity.ToString(CultureInfo.InvariantCulture)"
+               data-val-range-max="@ValidationConstants.RecipeIngredient.MaxQuantity.ToString(CultureInfo.InvariantCulture)" />
+        <span class="text-danger small field-validation-valid"
+              data-valmsg-for="Ingredients[@(Model.Index)].Quantity" data-valmsg-replace="true"></span>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <select name="Ingredients[@(Model.Index)].Unit" class="form-select unit-select" aria-label="Unit">
+            @foreach (var unit in Enum.GetValues<MeasurementUnit>())
+            {
+                <option value="@((int)unit)" selected="@(unit == Model.Input.Unit)">@unit</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-12 col-md-1 d-grid">
+        <button type="button" class="btn btn-outline-danger remove-ingredient" aria-label="Remove ingredient">
+            <i class="bi bi-trash"></i>
+        </button>
+    </div>
+</div>
