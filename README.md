@@ -51,6 +51,19 @@ MealPlanEntry | Recipe assigned to a date, meal type and number of servings
 
 ## Services
 
+Business logic lives in PlateWise.Services behind interfaces (Contracts), implemented in Implementations and registered in the DI container as scoped services.
+
+Service | Responsibility
+
+IRecipeService | Latest recipes, recipe details with rating summary, recipe creation
+ICategoryService | Category lookup for forms
+IIngredientService | Ingredient lookup for forms
+
+*Design decisions*
+- Services return purpose-built models (RecipeCardModel, RecipeDetailsModel) instead of entities, using AsNoTracking and projections so only needed columns are loaded.
+- Business rules (existing category, unique ingredients, http/https image URL) are enforced in the service in addition to form validation, throwing BusinessRuleException.
+- Controllers stay thin and only depend on service interfaces.
+
 ## Validation & Security
 
 - Client-side validation (jQuery Validation), server-side validation (ModelState) and database constraints
@@ -75,6 +88,12 @@ admin@platewise.com | Admin12345
 In production these values are supplied through environment variables, never from source control.
 
 ## Testing
+
+Unit tests use xUnit with the EF Core InMemory provider. Every test gets its own isolated database through TestDbContextFactory.
+
+Run all tests:
+
+    dotnet test
 
 ## Setup Instructions
 
