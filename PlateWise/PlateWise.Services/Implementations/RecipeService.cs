@@ -172,6 +172,100 @@ namespace PlateWise.Services.Implementations
             return recipe.Id;
         }
 
+        public async Task<RecipeFormModel?> GetForEditAsync(int id, string userId, bool isAdmin)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+
+            var recipe = await context.Recipes
+                .AsNoTracking()
+                .Include(r => r.RecipeIngredients)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe == null)
+            {
+                return null;
+            }
+
+            EnsureCanModify(recipe, userId, isAdmin);
+
+            return new RecipeFormModel
+            {
+                Title = recipe.Title,
+                Description = recipe.Description,
+                Instructions = recipe.Instructions,
+                PreparationTimeMinutes = recipe.PreparationTimeMinutes,
+                CookingTimeMinutes = recipe.CookingTimeMinutes,
+                Servings = recipe.Servings,
+                Difficulty = recipe.Difficulty,
+                ImageUrl = recipe.ImageUrl,
+                CategoryId = recipe.CategoryId,
+                Ingredients = recipe.RecipeIngredients
+                    .OrderBy(ri => ri.IngredientId)
+                    .Select(ri => new RecipeIngredientInputModel
+                    {
+                        IngredientId = ri.IngredientId,
+                        Quantity = ri.Quantity,
+                        Unit = ri.Unit
+                    })
+                    .ToList()
+            };
+        }
+
+        public async Task<bool> UpdateAsync(int id, RecipeFormModel model, string userId, bool isAdmin)
+        {
+            ArgumentNullException.ThrowIfNull(model);
+            ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+
+            var recipe = await context.Recipes
+                .Include(r => r.RecipeIngredients)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe == null)
+            {
+                return false;
+            }
+
+            // Ownership is checked before anything else, so outsiders learn nothing about the rules
+            EnsureCanModify(recipe, userId, isAdmin);
+
+            await EnsureCategoryExistsAsync(model.CategoryId);
+            await EnsureIngredientsAreValidAsync(model.Ingredients);
+
+            recipe.Title = model.Title.Trim();
+            recipe.Description = model.Description.Trim();
+            recipe.Instructions = model.Instructions.Trim();
+            recipe.PreparationTimeMinutes = model.PreparationTimeMinutes;
+            recipe.CookingTimeMinutes = model.CookingTimeMinutes;
+            recipe.Servings = model.Servings;
+            recipe.Difficulty = model.Difficulty;
+            recipe.ImageUrl = NormalizeImageUrl(model.ImageUrl);
+            recipe.CategoryId = model.CategoryId;
+
+            SyncIngredients(recipe, model.Ingredients);
+
+            await context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> DeleteAsync(int id, string userId, bool isAdmin)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+
+            var recipe = await context.Recipes.FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe == null)
+            {
+                return false;
+            }
+
+            EnsureCanModify(recipe, userId, isAdmin);
+
+            // Soft delete: reviews, favorites and meal plan entries are hidden by the global query filters
+            recipe.IsDeleted = true;
+            await context.SaveChangesAsync();
+            return true;
+        }
+
         // Every ordering ends with Id so pages never overlap or skip rows
         private static IQueryable<Recipe> ApplySorting(IQueryable<Recipe> query, RecipeSorting sorting) => sorting switch
         {
@@ -215,6 +309,44 @@ namespace PlateWise.Services.Implementations
             if (existingCount != ids.Count)
             {
                 throw new BusinessRuleException("One or more selected ingredients do not exist.");
+            }
+        }
+
+        private static void EnsureCanModify(Recipe recipe, string userId, bool isAdmin)
+        {
+            if (!isAdmin && recipe.AuthorId != userId)
+            {
+                throw new ForbiddenOperationException("You can only change your own recipes.");
+            }
+        }
+
+        // Updates, removes and adds rows one by one. Deleting and re-adding the same composite key
+        // in one SaveChanges would make EF Core fail with a duplicate tracking error.
+        private void SyncIngredients(Recipe recipe, List<RecipeIngredientInputModel> incomingList)
+        {
+            var incoming = incomingList.ToDictionary(i => i.IngredientId);
+
+            foreach (var existing in recipe.RecipeIngredients.ToList())
+            {
+                if (incoming.Remove(existing.IngredientId, out var input))
+                {
+                    existing.Quantity = input.Quantity;
+                    existing.Unit = input.Unit;
+                }
+                else
+                {
+                    context.RecipeIngredients.Remove(existing);
+                }
+            }
+
+            foreach (var input in incoming.Values)
+            {
+                recipe.RecipeIngredients.Add(new RecipeIngredient
+                {
+                    IngredientId = input.IngredientId,
+                    Quantity = input.Quantity,
+                    Unit = input.Unit
+                });
             }
         }
 
