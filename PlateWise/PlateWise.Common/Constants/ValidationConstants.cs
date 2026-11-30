@@ -76,5 +76,16 @@ namespace PlateWise.Common.Constants
             public const int PasswordMinLength = 8;
             public const int PasswordMaxLength = 100;
         }
+
+        public static class Paging
+        {
+            public const int DefaultPageSize = 9;
+            public const int MaxPageSize = 48;
+        }
+
+        public static class RecipeFilter
+        {
+            public const int SearchMaxLength = 100;
+        }
     }
 }
