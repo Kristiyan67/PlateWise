@@ -58,6 +58,7 @@ Service | Responsibility
 IRecipeService | Latest recipes, recipe details with rating summary, recipe creation
 ICategoryService | Category lookup for forms
 IIngredientService | Ingredient lookup for forms
+IRecipeService (continued) | Search, filtering, sorting and pagination; edit and soft delete with ownership rules
 
 *Design decisions*
 - Services return purpose-built models (RecipeCardModel, RecipeDetailsModel) instead of entities, using AsNoTracking and projections so only needed columns are loaded.
@@ -75,6 +76,9 @@ IIngredientService | Ingredient lookup for forms
 - Recipe author is taken from the authenticated user's claim, never from the form
 - Enum values and ingredient ids are validated on the server to prevent parameter tampering
 - Image URLs are restricted to http/https
+- Ownership is enforced in the service layer (ForbiddenOperationException), not only by hiding buttons: editing or deleting someone else's recipe results in an Access Denied page
+- The recipe id on edit comes from the route, never from the form body
+- Search text is passed as an SQL parameter; page and page size are clamped, and invalid query strings fall back to the default list
 
 ## Seeding
 
@@ -110,3 +114,6 @@ Run all tests:
 - Browse recipes and view details with ingredients, times, difficulty and rating summary
 - Create recipes with a dynamic ingredient list (add and remove rows, default units)
 - Plain-text rendering of user content: HTML tags such as <script> or <br /> are escaped, and line breaks are kept with CSS
+- Search recipes by title, description or ingredient; filter by category, difficulty and maximum total time; sort by date, title, rating or speed
+- Server-side pagination that keeps all active filters in the page links
+- Edit and delete recipes: only the author or an administrator can change a recipe (soft delete)
