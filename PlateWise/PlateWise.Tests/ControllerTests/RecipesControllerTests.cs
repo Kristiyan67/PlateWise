@@ -87,5 +87,82 @@ namespace PlateWise.Tests.ControllerTests
             Assert.IsType<ViewResult>(result);
             Assert.False(controller.ModelState.IsValid);
         }
+
+        [Fact]
+        public async Task Index_WithInvalidQueryString_FallsBackToDefaultFilter()
+        {
+            recipeService
+                .Setup(s => s.GetAllAsync(It.IsAny<RecipeFilterModel>()))
+                .ReturnsAsync(new PaginatedResult<RecipeCardModel>());
+            controller.ModelState.AddModelError("Sort", "The value '99' is not valid.");
+
+            var result = await controller.Index(new RecipeFilterModel { Search = "tampered" });
+
+            Assert.IsType<ViewResult>(result);
+            recipeService.Verify(
+                s => s.GetAllAsync(It.Is<RecipeFilterModel>(f => f.Search == null)),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task Edit_Get_WhenUserIsNotAllowed_ReturnsForbid()
+        {
+            recipeService
+                .Setup(s => s.GetForEditAsync(3, "user-1", false))
+                .ThrowsAsync(new ForbiddenOperationException("No."));
+
+            var result = await controller.Edit(3);
+
+            Assert.IsType<ForbidResult>(result);
+        }
+
+        [Fact]
+        public async Task Edit_Post_WhenRecipeIsMissing_ReturnsNotFound()
+        {
+            recipeService
+                .Setup(s => s.UpdateAsync(4, It.IsAny<RecipeFormModel>(), "user-1", false))
+                .ReturnsAsync(false);
+
+            var result = await controller.Edit(4, new RecipeFormViewModel());
+
+            Assert.IsType<NotFoundResult>(result);
+        }
+
+        [Fact]
+        public async Task Edit_Post_WithValidModel_RedirectsToDetails()
+        {
+            recipeService
+                .Setup(s => s.UpdateAsync(4, It.IsAny<RecipeFormModel>(), "user-1", false))
+                .ReturnsAsync(true);
+
+            var result = await controller.Edit(4, new RecipeFormViewModel());
+
+            var redirect = Assert.IsType<RedirectToActionResult>(result);
+            Assert.Equal("Details", redirect.ActionName);
+            Assert.Equal(4, redirect.RouteValues!["id"]);
+        }
+
+        [Fact]
+        public async Task Delete_WhenUserIsNotAllowed_ReturnsForbid()
+        {
+            recipeService
+                .Setup(s => s.DeleteAsync(8, "user-1", false))
+                .ThrowsAsync(new ForbiddenOperationException("No."));
+
+            var result = await controller.Delete(8);
+
+            Assert.IsType<ForbidResult>(result);
+        }
+
+        [Fact]
+        public async Task Delete_WhenSuccessful_RedirectsToIndex()
+        {
+            recipeService.Setup(s => s.DeleteAsync(8, "user-1", false)).ReturnsAsync(true);
+
+            var result = await controller.Delete(8);
+
+            var redirect = Assert.IsType<RedirectToActionResult>(result);
+            Assert.Equal("Index", redirect.ActionName);
+        }
     }
 }
