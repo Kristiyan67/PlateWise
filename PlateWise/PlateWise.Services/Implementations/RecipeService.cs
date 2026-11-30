@@ -1,17 +1,32 @@
-﻿using PlateWise.Data;
-using PlateWise.Services.Contracts;
-using PlateWise.Services.Models.Recipes;
+﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using PlateWise.Common.Constants;
+using PlateWise.Common.Enums;
+using PlateWise.Data;
 using PlateWise.Data.Models;
+using PlateWise.Services.Contracts;
 using PlateWise.Services.Exceptions;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using PlateWise.Services.Models.Recipes;
+using PlateWise.Services.Models.Shared;
 
 namespace PlateWise.Services.Implementations
 {
     public class RecipeService : IRecipeService
     {
+        private static readonly Expression<Func<Recipe, RecipeCardModel>> CardProjection = r => new RecipeCardModel
+        {
+            Id = r.Id,
+            Title = r.Title,
+            Description = r.Description,
+            ImageUrl = r.ImageUrl,
+            CategoryName = r.Category.Name,
+            AuthorName = r.Author.DisplayName,
+            Difficulty = r.Difficulty,
+            TotalTimeMinutes = r.PreparationTimeMinutes + r.CookingTimeMinutes,
+            ReviewsCount = r.Reviews.Count,
+            AverageRating = r.Reviews.Count == 0 ? 0 : r.Reviews.Average(x => x.Rating)
+        };
+
         private readonly PlateWiseDbContext context;
 
         public RecipeService(PlateWiseDbContext context)
@@ -28,20 +43,60 @@ namespace PlateWise.Services.Implementations
                 .OrderByDescending(r => r.CreatedOn)
                 .ThenByDescending(r => r.Id)
                 .Take(count)
-                .Select(r => new RecipeCardModel
-                {
-                    Id = r.Id,
-                    Title = r.Title,
-                    Description = r.Description,
-                    ImageUrl = r.ImageUrl,
-                    CategoryName = r.Category.Name,
-                    AuthorName = r.Author.DisplayName,
-                    Difficulty = r.Difficulty,
-                    TotalTimeMinutes = r.PreparationTimeMinutes + r.CookingTimeMinutes,
-                    ReviewsCount = r.Reviews.Count,
-                    AverageRating = r.Reviews.Count == 0 ? 0 : r.Reviews.Average(x => x.Rating)
-                })
+                .Select(CardProjection)
                 .ToListAsync();
+        }
+
+        public async Task<PaginatedResult<RecipeCardModel>> GetAllAsync(RecipeFilterModel filter)
+        {
+            ArgumentNullException.ThrowIfNull(filter);
+
+            var pageSize = Math.Clamp(filter.PageSize, 1, ValidationConstants.Paging.MaxPageSize);
+
+            var query = context.Recipes.AsNoTracking().AsQueryable();
+
+            var search = filter.Search?.Trim();
+            if (!string.IsNullOrEmpty(search))
+            {
+                // The search text becomes a SQL parameter, so it can't inject SQL
+                query = query.Where(r =>
+                    r.Title.Contains(search)
+                    || r.Description.Contains(search)
+                    || r.RecipeIngredients.Any(ri => ri.Ingredient.Name.Contains(search)));
+            }
+
+            if (filter.CategoryId.HasValue)
+            {
+                query = query.Where(r => r.CategoryId == filter.CategoryId.Value);
+            }
+
+            if (filter.Difficulty.HasValue)
+            {
+                query = query.Where(r => r.Difficulty == filter.Difficulty.Value);
+            }
+
+            if (filter.MaxMinutes.HasValue)
+            {
+                query = query.Where(r => r.PreparationTimeMinutes + r.CookingTimeMinutes <= filter.MaxMinutes.Value);
+            }
+
+            var totalCount = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+            var page = Math.Clamp(filter.Page, 1, totalPages);
+
+            var items = await ApplySorting(query, filter.Sort)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(CardProjection)
+                .ToListAsync();
+
+            return new PaginatedResult<RecipeCardModel>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            };
         }
 
         public async Task<RecipeDetailsModel?> GetDetailsAsync(int id)
@@ -86,14 +141,7 @@ namespace PlateWise.Services.Implementations
             ArgumentNullException.ThrowIfNull(model);
             ArgumentException.ThrowIfNullOrWhiteSpace(authorId);
 
-            var categoryExists = await context.Categories
-                .AnyAsync(c => c.Id == model.CategoryId && !c.IsDeleted);
-
-            if (!categoryExists)
-            {
-                throw new BusinessRuleException("The selected category does not exist.");
-            }
-
+            await EnsureCategoryExistsAsync(model.CategoryId);
             await EnsureIngredientsAreValidAsync(model.Ingredients);
 
             var recipe = new Recipe
@@ -122,6 +170,30 @@ namespace PlateWise.Services.Implementations
             await context.SaveChangesAsync();
 
             return recipe.Id;
+        }
+
+        // Every ordering ends with Id so pages never overlap or skip rows
+        private static IQueryable<Recipe> ApplySorting(IQueryable<Recipe> query, RecipeSorting sorting) => sorting switch
+        {
+            RecipeSorting.Oldest => query.OrderBy(r => r.CreatedOn).ThenBy(r => r.Id),
+            RecipeSorting.TitleAscending => query.OrderBy(r => r.Title).ThenBy(r => r.Id),
+            RecipeSorting.BestRated => query
+                .OrderByDescending(r => r.Reviews.Count == 0 ? 0 : r.Reviews.Average(x => x.Rating))
+                .ThenByDescending(r => r.Id),
+            RecipeSorting.Quickest => query
+                .OrderBy(r => r.PreparationTimeMinutes + r.CookingTimeMinutes)
+                .ThenBy(r => r.Id),
+            _ => query.OrderByDescending(r => r.CreatedOn).ThenByDescending(r => r.Id)
+        };
+
+        private async Task EnsureCategoryExistsAsync(int categoryId)
+        {
+            var exists = await context.Categories.AnyAsync(c => c.Id == categoryId && !c.IsDeleted);
+
+            if (!exists)
+            {
+                throw new BusinessRuleException("The selected category does not exist.");
+            }
         }
 
         private async Task EnsureIngredientsAreValidAsync(List<RecipeIngredientInputModel> ingredients)
