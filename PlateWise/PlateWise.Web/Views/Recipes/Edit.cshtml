@@ -1,0 +1,18 @@
+﻿@model RecipeFormViewModel
+
+@{
+    ViewData["Title"] = "Edit recipe";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <h1 class="h3 mb-4">Edit recipe</h1>
+
+        <partial name="_RecipeForm" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/recipe-form.js" asp-append-version="true"></script>
+}

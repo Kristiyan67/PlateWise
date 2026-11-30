@@ -10,10 +10,29 @@ namespace PlateWise.Web.ViewModels.Recipes
     {
         [BindNever]
         [ValidateNever]
+        public int RecipeId { get; set; }
+
+        [BindNever]
+        [ValidateNever]
         public IEnumerable<SelectListItem> Categories { get; set; } = new List<SelectListItem>();
 
         [BindNever]
         [ValidateNever]
         public IReadOnlyList<IngredientLookupModel> IngredientOptions { get; set; } = new List<IngredientLookupModel>();
+
+        public static RecipeFormViewModel FromModel(RecipeFormModel source, int recipeId) => new()
+        {
+            RecipeId = recipeId,
+            Title = source.Title,
+            Description = source.Description,
+            Instructions = source.Instructions,
+            PreparationTimeMinutes = source.PreparationTimeMinutes,
+            CookingTimeMinutes = source.CookingTimeMinutes,
+            Servings = source.Servings,
+            Difficulty = source.Difficulty,
+            ImageUrl = source.ImageUrl,
+            CategoryId = source.CategoryId,
+            Ingredients = source.Ingredients.ToList()
+        };
     }
 }

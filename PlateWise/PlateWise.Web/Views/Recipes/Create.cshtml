@@ -2,107 +2,13 @@
 
 @{
     ViewData["Title"] = "Add recipe";
-
-    var templateRow = new IngredientRowViewModel
-    {
-        Index = "__index__",
-        Options = Model.IngredientOptions
-    };
 }
 
 <div class="row justify-content-center">
     <div class="col-lg-9">
         <h1 class="h3 mb-4">Add a recipe</h1>
 
-        <form asp-action="Create" method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
-
-            <div class="mb-3">
-                <label asp-for="Title" class="form-label"></label>
-                <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Description" class="form-label"></label>
-                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="CategoryId" class="form-label"></label>
-                    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
-                        <option value="0">Select a category</option>
-                    </select>
-                    <span asp-validation-for="CategoryId" class="text-danger"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Difficulty" class="form-label"></label>
-                    <select asp-for="Difficulty" asp-items="Html.GetEnumSelectList<Difficulty>()" class="form-select"></select>
-                    <span asp-validation-for="Difficulty" class="text-danger"></span>
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label asp-for="PreparationTimeMinutes" class="form-label"></label>
-                    <input asp-for="PreparationTimeMinutes" class="form-control" />
-                    <span asp-validation-for="PreparationTimeMinutes" class="text-danger"></span>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="CookingTimeMinutes" class="form-label"></label>
-                    <input asp-for="CookingTimeMinutes" class="form-control" />
-                    <span asp-validation-for="CookingTimeMinutes" class="text-danger"></span>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="Servings" class="form-label"></label>
-                    <input asp-for="Servings" class="form-control" />
-                    <span asp-validation-for="Servings" class="text-danger"></span>
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="ImageUrl" class="form-label"></label>
-                <input asp-for="ImageUrl" class="form-control" placeholder="https://..." />
-                <span asp-validation-for="ImageUrl" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Instructions" class="form-label"></label>
-                <textarea asp-for="Instructions" class="form-control" rows="8"></textarea>
-                <span asp-validation-for="Instructions" class="text-danger"></span>
-            </div>
-
-            <h2 class="h5 mt-4">Ingredients</h2>
-
-            <div id="ingredient-rows">
-                @for (var i = 0; i < Model.Ingredients.Count; i++)
-                {
-                    var row = new IngredientRowViewModel
-                    {
-                        Index = i.ToString(),
-                        Input = Model.Ingredients[i],
-                        Options = Model.IngredientOptions
-                    };
-
-                    <partial name="_IngredientRow" model="row" />
-                }
-            </div>
-
-            <template id="ingredient-row-template">
-                <partial name="_IngredientRow" model="templateRow" />
-            </template>
-
-            <button type="button" id="add-ingredient" class="btn btn-outline-secondary btn-sm mb-4">
-                <i class="bi bi-plus-lg"></i> Add ingredient
-            </button>
-
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Create recipe</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-            </div>
-        </form>
+        <partial name="_RecipeForm" model="Model" />
     </div>
 </div>
 
