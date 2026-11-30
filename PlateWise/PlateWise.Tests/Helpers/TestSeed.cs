@@ -46,17 +46,20 @@ namespace PlateWise.Tests.Helpers
             ApplicationUser author,
             Category category,
             string title = "Test recipe",
-            DateTime? createdOn = null)
+            DateTime? createdOn = null,
+            Difficulty difficulty = Difficulty.Easy,
+            int preparationMinutes = 10,
+            int cookingMinutes = 20)
         {
             var recipe = new Recipe
             {
                 Title = title,
                 Description = "A tasty test recipe.",
                 Instructions = "Mix everything and cook until done.",
-                PreparationTimeMinutes = 10,
-                CookingTimeMinutes = 20,
+                PreparationTimeMinutes = preparationMinutes,
+                CookingTimeMinutes = cookingMinutes,
                 Servings = 4,
-                Difficulty = Difficulty.Easy,
+                Difficulty = difficulty,
                 CategoryId = category.Id,
                 AuthorId = author.Id,
                 CreatedOn = createdOn ?? DateTime.UtcNow
