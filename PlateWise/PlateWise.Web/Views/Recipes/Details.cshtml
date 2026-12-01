@@ -1,5 +1,4 @@
 ﻿@using System.Security.Claims
-
 @model RecipeDetailsModel
 
 @{
@@ -12,9 +11,9 @@
         _ => "text-bg-danger"
     };
 
-        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var canManage = User.Identity?.IsAuthenticated == true
-            && (User.IsInRole(RoleNames.Administrator) || currentUserId == Model.AuthorId);
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var canManage = User.Identity?.IsAuthenticated == true
+        && (User.IsInRole(RoleNames.Administrator) || currentUserId == Model.AuthorId);
 }
 
 <div class="row g-4">
@@ -55,9 +54,15 @@
         <p class="text-muted small mt-4">
             By @Model.AuthorName on @Model.CreatedOn.ToString("MMM d, yyyy")
         </p>
+
+        @await Component.InvokeAsync("RecipeReviews", new { recipeId = Model.Id, authorId = Model.AuthorId })
     </div>
 
     <div class="col-lg-4">
+        <div class="mb-3">
+            @await Component.InvokeAsync("FavoriteButton", new { recipeId = Model.Id })
+        </div>
+
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
                 <ul class="list-unstyled mb-0">
@@ -95,6 +100,7 @@
         </div>
     </div>
 </div>
+
 @if (canManage)
 {
     <div class="modal fade" id="deleteRecipeModal" tabindex="-1" aria-labelledby="deleteRecipeTitle" aria-hidden="true">
@@ -116,4 +122,9 @@
             </div>
         </div>
     </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/favorites.js" asp-append-version="true"></script>
 }
