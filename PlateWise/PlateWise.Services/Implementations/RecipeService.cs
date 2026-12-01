@@ -1,5 +1,4 @@
-﻿using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using PlateWise.Common.Constants;
 using PlateWise.Common.Enums;
 using PlateWise.Data;
@@ -13,19 +12,7 @@ namespace PlateWise.Services.Implementations
 {
     public class RecipeService : IRecipeService
     {
-        private static readonly Expression<Func<Recipe, RecipeCardModel>> CardProjection = r => new RecipeCardModel
-        {
-            Id = r.Id,
-            Title = r.Title,
-            Description = r.Description,
-            ImageUrl = r.ImageUrl,
-            CategoryName = r.Category.Name,
-            AuthorName = r.Author.DisplayName,
-            Difficulty = r.Difficulty,
-            TotalTimeMinutes = r.PreparationTimeMinutes + r.CookingTimeMinutes,
-            ReviewsCount = r.Reviews.Count,
-            AverageRating = r.Reviews.Count == 0 ? 0 : r.Reviews.Average(x => x.Rating)
-        };
+        
 
         private readonly PlateWiseDbContext context;
 
@@ -43,7 +30,7 @@ namespace PlateWise.Services.Implementations
                 .OrderByDescending(r => r.CreatedOn)
                 .ThenByDescending(r => r.Id)
                 .Take(count)
-                .Select(CardProjection)
+                .Select(RecipeProjections.Card)
                 .ToListAsync();
         }
 
@@ -87,7 +74,7 @@ namespace PlateWise.Services.Implementations
             var items = await ApplySorting(query, filter.Sort)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(CardProjection)
+                .Select(RecipeProjections.Card)
                 .ToListAsync();
 
             return new PaginatedResult<RecipeCardModel>
