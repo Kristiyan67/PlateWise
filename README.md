@@ -23,6 +23,7 @@ Dependencies point one way only: Web -> Services -> Data -> Common. Controllers 
 - _Layout defines the Styles and Scripts sections
 - Partial views: _Navbar, _Footer, _LoginPartial, _Notifications, _RecipeCard, _Pagination
 - Responsive Bootstrap 5 layout with a custom green theme in site.css
+- View components: RecipeReviews and FavoriteButton load their own data and can be placed on any page
 
 ## Technologies
 
@@ -59,6 +60,8 @@ IRecipeService | Latest recipes, recipe details with rating summary, recipe crea
 ICategoryService | Category lookup for forms
 IIngredientService | Ingredient lookup for forms
 IRecipeService (continued) | Search, filtering, sorting and pagination; edit and soft delete with ownership rules
+IReviewService | Review listing, creation (duplicate and own-recipe rules) and soft delete with ownership checks
+IFavoriteService | Favorite toggle, favorite state and paginated list of a user's favorites
 
 *Design decisions*
 - Services return purpose-built models (RecipeCardModel, RecipeDetailsModel) instead of entities, using AsNoTracking and projections so only needed columns are loaded.
@@ -79,6 +82,9 @@ IRecipeService (continued) | Search, filtering, sorting and pagination; edit and
 - Ownership is enforced in the service layer (ForbiddenOperationException), not only by hiding buttons: editing or deleting someone else's recipe results in an Access Denied page
 - The recipe id on edit comes from the route, never from the form body
 - Search text is passed as an SQL parameter; page and page size are clamped, and invalid query strings fall back to the default list
+- Review rules are enforced at four levels: data annotations, service checks, a database CHECK constraint on the rating, and a filtered unique index (one active review per user per recipe)
+- The AJAX favorite toggle sends the antiforgery token with every request and is protected by the global AutoValidateAntiforgeryToken filter
+- Review comments are HTML-encoded by Razor; line breaks are preserved with CSS only
 
 ## Seeding
 
@@ -117,3 +123,5 @@ Run all tests:
 - Search recipes by title, description or ingredient; filter by category, difficulty and maximum total time; sort by date, title, rating or speed
 - Server-side pagination that keeps all active filters in the page links
 - Edit and delete recipes: only the author or an administrator can change a recipe (soft delete)
+- Reviews with a 1-5 rating and comment: one active review per user per recipe, no reviews on your own recipes, authors and administrators can delete reviews; the average rating is calculated in SQL
+- Favorites with an AJAX toggle button (progressive enhancement: it also works without JavaScript) and a paginated "My favorites" page
