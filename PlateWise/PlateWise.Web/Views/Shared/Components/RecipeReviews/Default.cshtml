@@ -1,0 +1,89 @@
+﻿@model RecipeReviewsViewModel
+
+<section id="reviews" class="mt-5">
+    <h2 class="h5 mb-3">Reviews (@Model.Reviews.Count)</h2>
+
+    @if (Model.CanReview)
+    {
+        <form asp-controller="Reviews" asp-action="Create" asp-route-recipeId="@Model.RecipeId" method="post"
+              class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h3 class="h6">Write a review</h3>
+
+                <div class="mb-3">
+                    <label asp-for="Form.Rating" class="form-label"></label>
+                    <select asp-for="Form.Rating" class="form-select w-auto">
+                        @for (var stars = 5; stars >= 1; stars--)
+                        {
+                            <option value="@stars">@stars / 5</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Form.Rating" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Form.Comment" class="form-label"></label>
+                    <textarea asp-for="Form.Comment" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Form.Comment" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Post review</button>
+            </div>
+        </form>
+    }
+    else if (!Model.IsAuthenticated)
+    {
+        <p class="text-muted">
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path.Value">Log in</a>
+            to leave a review.
+        </p>
+    }
+    else if (Model.IsAuthor)
+    {
+        <p class="text-muted">You can't review your own recipe.</p>
+    }
+    else if (Model.HasReviewed)
+    {
+        <p class="text-muted">You have already reviewed this recipe.</p>
+    }
+
+    @if (Model.Reviews.Count == 0)
+    {
+        <p class="text-muted">No reviews yet.</p>
+    }
+    else
+    {
+        foreach (var review in Model.Reviews)
+        {
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <span class="text-warning" aria-hidden="true">
+                                @for (var star = 1; star <= 5; star++)
+                                {
+                                    <i class="bi @(star <= review.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                }
+                            </span>
+                            <span class="visually-hidden">Rated @review.Rating out of 5</span>
+                            <strong class="ms-2">@review.AuthorName</strong>
+                            <span class="text-muted small ms-2">@review.CreatedOn.ToString("MMM d, yyyy")</span>
+                        </div>
+
+                        @if (Model.CanDelete(review))
+                        {
+                            <form asp-controller="Reviews" asp-action="Delete" asp-route-id="@review.Id" method="post"
+                                  onsubmit="return confirm('Delete this review?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Delete review">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        }
+                    </div>
+
+                    <p class="preserve-lines mb-0 mt-2">@review.Comment</p>
+                </div>
+            </div>
+        }
+    }
+</section>

@@ -1,0 +1,22 @@
+﻿@model FavoriteButtonViewModel
+
+@if (Model.IsAuthenticated)
+{
+    <form asp-controller="Favorites" asp-action="Toggle" method="post" class="favorite-form d-grid">
+        <input type="hidden" name="recipeId" value="@Model.RecipeId" />
+        <button type="submit" class="btn @(Model.IsFavorite ? "btn-danger" : "btn-outline-danger")"
+                aria-pressed="@(Model.IsFavorite ? "true" : "false")">
+            <i class="bi @(Model.IsFavorite ? "bi-heart-fill" : "bi-heart")"></i>
+            <span class="favorite-label">@(Model.IsFavorite ? "Saved" : "Save to favorites")</span>
+        </button>
+    </form>
+}
+else
+{
+    <div class="d-grid">
+        <a class="btn btn-outline-danger" asp-controller="Account" asp-action="Login"
+           asp-route-returnUrl="@Context.Request.Path.Value">
+            <i class="bi bi-heart"></i> Log in to save
+        </a>
+    </div>
+}
