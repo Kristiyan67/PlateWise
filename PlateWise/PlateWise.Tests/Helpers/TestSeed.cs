@@ -69,5 +69,27 @@ namespace PlateWise.Tests.Helpers
             await context.SaveChangesAsync();
             return recipe;
         }
+
+        public static async Task<Review> AddReviewAsync(
+        PlateWiseDbContext context,
+        Recipe recipe,
+        ApplicationUser user,
+        int rating = 5,
+        string comment = "Really tasty!",
+        DateTime? createdOn = null)
+        {
+            var review = new Review
+            {
+                RecipeId = recipe.Id,
+                UserId = user.Id,
+                Rating = rating,
+                Comment = comment,
+                CreatedOn = createdOn ?? DateTime.UtcNow
+            };
+
+            context.Reviews.Add(review);
+            await context.SaveChangesAsync();
+            return review;
+        }
     }
 }
