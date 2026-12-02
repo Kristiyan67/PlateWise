@@ -12,6 +12,7 @@ namespace PlateWise.Web.Infrastructure
             services.AddScoped<IIngredientService, IngredientService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<IFavoriteService, FavoriteService>();
+            services.AddScoped<IMealPlanService, MealPlanService>();
 
             return services;
         }
