@@ -49,6 +49,7 @@ MealPlanEntry | Recipe assigned to a date, meal type and number of servings
 - Database check constraints enforce review ratings (1-5) and meal plan servings.
 - A filtered unique index allows a user to review a recipe again after deleting an earlier review.
 - The shopping list is not stored: it is generated from meal plan entries and recipe ingredients.
+- The shopping list is calculated on the fly and not stored, so it always matches the current plan and recipes.
 
 ## Services
 
@@ -62,6 +63,7 @@ IIngredientService | Ingredient lookup for forms
 IRecipeService (continued) | Search, filtering, sorting and pagination; edit and soft delete with ownership rules
 IReviewService | Review listing, creation (duplicate and own-recipe rules) and soft delete with ownership checks
 IFavoriteService | Favorite toggle, favorite state and paginated list of a user's favorites
+IMealPlanService | Meal plans and entries with ownership and week rules; shopping list generation
 
 *Design decisions*
 - Services return purpose-built models (RecipeCardModel, RecipeDetailsModel) instead of entities, using AsNoTracking and projections so only needed columns are loaded.
@@ -85,6 +87,8 @@ IFavoriteService | Favorite toggle, favorite state and paginated list of a user'
 - Review rules are enforced at four levels: data annotations, service checks, a database CHECK constraint on the rating, and a filtered unique index (one active review per user per recipe)
 - The AJAX favorite toggle sends the antiforgery token with every request and is protected by the global AutoValidateAntiforgeryToken filter
 - Review comments are HTML-encoded by Razor; line breaks are preserved with CSS only
+- Meal plans are private: every query filters by the logged-in user's id, so another user's plan, entry or shopping list returns 404 instead of leaking data
+- Entry dates must fall inside the plan's week, servings are range-checked in the service and by a database check constraint, and duplicate meals are rejected
 
 ## Seeding
 
@@ -114,8 +118,6 @@ Run all tests:
 
 ## Features
 
-## Features
-
 - Registration, login and logout with ASP.NET Identity and two roles (User, Administrator)
 - Browse recipes and view details with ingredients, times, difficulty and rating summary
 - Create recipes with a dynamic ingredient list (add and remove rows, default units)
@@ -125,3 +127,5 @@ Run all tests:
 - Edit and delete recipes: only the author or an administrator can change a recipe (soft delete)
 - Reviews with a 1-5 rating and comment: one active review per user per recipe, no reviews on your own recipes, authors and administrators can delete reviews; the average rating is calculated in SQL
 - Favorites with an AJAX toggle button (progressive enhancement: it also works without JavaScript) and a paginated "My favorites" page
+- Private weekly meal plans: add recipes to a day and meal (breakfast, lunch, dinner, snack) with the number of servings
+- Shopping list generated from a plan: ingredient quantities are scaled to the planned servings, added up per ingredient and unit (kg and g, l and ml are combined), sorted alphabetically and printable
