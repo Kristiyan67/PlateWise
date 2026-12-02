@@ -58,6 +58,8 @@ namespace PlateWise.Common.Constants
         {
             public const int NameMinLength = 3;
             public const int NameMaxLength = 80;
+            public const int DaysInPlan = 7;
+            public const int MaxEntriesPerPlan = 60;
         }
 
         public static class MealPlanEntry
