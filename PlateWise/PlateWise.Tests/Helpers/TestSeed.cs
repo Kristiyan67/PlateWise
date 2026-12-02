@@ -91,5 +91,65 @@ namespace PlateWise.Tests.Helpers
             await context.SaveChangesAsync();
             return review;
         }
+
+        public static async Task<MealPlan> AddMealPlanAsync(
+        PlateWiseDbContext context,
+        ApplicationUser user,
+        string name = "Week plan",
+        DateOnly? startDate = null)
+        {
+            var plan = new MealPlan
+            {
+                Name = name,
+                UserId = user.Id,
+                StartDate = startDate ?? new DateOnly(2026, 12, 7)
+            };
+
+            context.MealPlans.Add(plan);
+            await context.SaveChangesAsync();
+            return plan;
+        }
+
+        public static async Task<MealPlanEntry> AddEntryAsync(
+            PlateWiseDbContext context,
+            MealPlan plan,
+            Recipe recipe,
+            DateOnly? date = null,
+            MealType mealType = MealType.Dinner,
+            int servings = 4)
+        {
+            var entry = new MealPlanEntry
+            {
+                MealPlanId = plan.Id,
+                RecipeId = recipe.Id,
+                Date = date ?? plan.StartDate,
+                MealType = mealType,
+                Servings = servings
+            };
+
+            context.MealPlanEntries.Add(entry);
+            await context.SaveChangesAsync();
+            return entry;
+        }
+
+        public static async Task<RecipeIngredient> AddRecipeIngredientAsync(
+            PlateWiseDbContext context,
+            Recipe recipe,
+            Ingredient ingredient,
+            decimal quantity,
+            MeasurementUnit unit = MeasurementUnit.Gram)
+        {
+            var line = new RecipeIngredient
+            {
+                RecipeId = recipe.Id,
+                IngredientId = ingredient.Id,
+                Quantity = quantity,
+                Unit = unit
+            };
+
+            context.RecipeIngredients.Add(line);
+            await context.SaveChangesAsync();
+            return line;
+        }
     }
 }
