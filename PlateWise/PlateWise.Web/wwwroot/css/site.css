@@ -113,3 +113,7 @@ body {
         background: #fff;
     }
 }
+
+.nav-pills {
+    --bs-nav-pills-link-active-bg: var(--pw-primary);
+}

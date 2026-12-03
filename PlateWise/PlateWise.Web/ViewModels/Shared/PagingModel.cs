@@ -10,6 +10,8 @@
 
         public string? Controller { get; set; }
 
+        public string Area { get; set; } = string.Empty;
+
         public Dictionary<string, string> RouteValues { get; set; } = new();
 
         public bool HasPrevious => CurrentPage > 1;

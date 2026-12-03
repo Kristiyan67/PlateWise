@@ -1,0 +1,31 @@
+﻿@{
+    Layout = "_Layout";
+
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string controller) => current == controller ? "active" : string.Empty;
+}
+
+<div class="mb-3">
+    <span class="badge text-bg-dark"><i class="bi bi-shield-lock"></i> Administration</span>
+</div>
+
+<ul class="nav nav-pills mb-4 flex-wrap">
+    <li class="nav-item">
+        <a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @Active("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index">Categories</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @Active("Recipes")" asp-area="Admin" asp-controller="Recipes" asp-action="Index">Recipes</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
+    </li>
+</ul>
+
+@RenderBody()
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
