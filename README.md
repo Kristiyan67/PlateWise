@@ -16,6 +16,8 @@ PlateWise.Services | Business logic behind interfaces, plus the models services 
 PlateWise.Web | MVC controllers, Razor views, view models, Areas, SignalR hubs
 PlateWise.Tests | Unit tests for the service layer
 
+The Admin area uses the same services as the public site wherever possible (for example IRecipeService.DeleteAsync with the administrator flag), and adds services only for admin-specific rules.
+
 Dependencies point one way only: Web -> Services -> Data -> Common. Controllers stay thin and depend on service interfaces.
 
 ### UI structure
@@ -24,6 +26,7 @@ Dependencies point one way only: Web -> Services -> Data -> Common. Controllers 
 - Partial views: _Navbar, _Footer, _LoginPartial, _Notifications, _RecipeCard, _Pagination
 - Responsive Bootstrap 5 layout with a custom green theme in site.css
 - View components: RecipeReviews and FavoriteButton load their own data and can be placed on any page
+- MVC Area Admin with its own _ViewImports, _ViewStart and a nested layout (_AdminLayout) that adds the admin menu on top of the main layout
 
 ## Technologies
 
@@ -64,6 +67,9 @@ IRecipeService (continued) | Search, filtering, sorting and pagination; edit and
 IReviewService | Review listing, creation (duplicate and own-recipe rules) and soft delete with ownership checks
 IFavoriteService | Favorite toggle, favorite state and paginated list of a user's favorites
 IMealPlanService | Meal plans and entries with ownership and week rules; shopping list generation
+IAdminCategoryService | Category CRUD for administrators: unique names, deletion only when no recipe uses the category
+IAdminUserService | User listing with search and pagination; granting and removing the Administrator role
+IAdminDashboardService | Site-wide statistics for the admin dashboard
 
 *Design decisions*
 - Services return purpose-built models (RecipeCardModel, RecipeDetailsModel) instead of entities, using AsNoTracking and projections so only needed columns are loaded.
@@ -89,6 +95,8 @@ IMealPlanService | Meal plans and entries with ownership and week rules; shoppin
 - Review comments are HTML-encoded by Razor; line breaks are preserved with CSS only
 - Meal plans are private: every query filters by the logged-in user's id, so another user's plan, entry or shopping list returns 404 instead of leaking data
 - Entry dates must fall inside the plan's week, servings are range-checked in the service and by a database check constraint, and duplicate meals are rejected
+- All controllers in the Admin area inherit AdminBaseController, which declares [Area("Admin")] and [Authorize(Roles = "Administrator")] once; a unit test fails if any admin controller loses that protection
+- Administrators can't change their own role, so the last administrator can't lock themselves out; role changes update the user's security stamp and the login cookie is re-validated every minute, so removed rights stop working quickly
 
 ## Seeding
 
@@ -129,3 +137,4 @@ Run all tests:
 - Favorites with an AJAX toggle button (progressive enhancement: it also works without JavaScript) and a paginated "My favorites" page
 - Private weekly meal plans: add recipes to a day and meal (breakfast, lunch, dinner, snack) with the number of servings
 - Shopping list generated from a plan: ingredient quantities are scaled to the planned servings, added up per ingredient and unit (kg and g, l and ml are combined), sorted alphabetically and printable
+- Admin area (Admin, Administrator role only): dashboard with site statistics, category management (create, edit, delete with usage check), recipe moderation (search, pagination, delete) and user management (search, grant or remove the Administrator role)
