@@ -1,0 +1,41 @@
+﻿@model AdminDashboardModel
+
+@{
+    ViewData["Title"] = "Admin dashboard";
+
+    var tiles = new (string Label, int Value, string Icon, string? Controller)[]
+    {
+        ("Users", Model.UsersCount, "bi-people", "Users"),
+        ("Recipes", Model.RecipesCount, "bi-journal-richtext", "Recipes"),
+        ("Categories", Model.CategoriesCount, "bi-tags", "Categories"),
+        ("Ingredients", Model.IngredientsCount, "bi-basket", null),
+        ("Reviews", Model.ReviewsCount, "bi-star", null),
+        ("Meal plans", Model.MealPlansCount, "bi-calendar-week", null)
+    };
+}
+
+<h1 class="h3 mb-4">Dashboard</h1>
+
+<div class="row row-cols-2 row-cols-md-3 g-3">
+    @foreach (var tile in tiles)
+    {
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm text-center p-3">
+                <div class="card-body">
+                    <i class="bi @tile.Icon feature-icon" aria-hidden="true"></i>
+                    <div class="display-6 fw-bold mt-2">@tile.Value</div>
+
+                    @if (tile.Controller != null)
+                    {
+                        <a class="stretched-link text-decoration-none text-muted"
+                           asp-area="Admin" asp-controller="@tile.Controller" asp-action="Index">@tile.Label</a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">@tile.Label</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,91 @@
+﻿@model AdminUserListViewModel
+
+@{
+    ViewData["Title"] = "Manage users";
+}
+
+<h1 class="h3 mb-3">Users</h1>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-sm-8 col-md-6">
+        <input name="search" value="@Model.Search" class="form-control" aria-label="Search users"
+               maxlength="100" placeholder="Search by name or email" />
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+        }
+    </div>
+</form>
+
+@if (Model.Result.TotalCount == 0)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-people display-4"></i>
+        <p class="mt-3">No users found.</p>
+    </div>
+}
+else
+{
+    <p class="text-muted small">@Model.Result.TotalCount user(s)</p>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Joined</th>
+                        <th class="text-center">Recipes</th>
+                        <th>Role</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@user.DisplayName</td>
+                            <td>@user.Email</td>
+                            <td>@user.CreatedOn.ToString("MMM d, yyyy")</td>
+                            <td class="text-center">@user.RecipesCount</td>
+                            <td>
+                                @if (user.IsAdministrator)
+                                {
+                                    <span class="badge text-bg-dark">Administrator</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-light border">User</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (user.Id == Model.CurrentUserId)
+                                {
+                                    <span class="text-muted small">You</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="SetAdministrator" asp-route-id="@user.Id" method="post"
+                                          onsubmit="return confirm('@(user.IsAdministrator ? "Remove administrator rights from this user?" : "Make this user an administrator?")');">
+                                        <input type="hidden" name="isAdministrator" value="@(user.IsAdministrator ? "false" : "true")" />
+                                        <button type="submit"
+                                                class="btn btn-sm @(user.IsAdministrator ? "btn-outline-danger" : "btn-outline-primary")">
+                                            @(user.IsAdministrator ? "Remove admin" : "Make admin")
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <partial name="_Pagination" model="Model.Paging" />
+}
