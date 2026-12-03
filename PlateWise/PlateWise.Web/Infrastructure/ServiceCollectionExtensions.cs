@@ -14,6 +14,8 @@ namespace PlateWise.Web.Infrastructure
             services.AddScoped<IFavoriteService, FavoriteService>();
             services.AddScoped<IMealPlanService, MealPlanService>();
             services.AddScoped<IAdminCategoryService, AdminCategoryService>();
+            services.AddScoped<IAdminUserService, AdminUserService>();
+            services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
             return services;
         }
