@@ -6,6 +6,21 @@ A recipe sharing and weekly meal planning web application built with ASP.NET Cor
 
 ## Features
 
+- Registration, login and logout with ASP.NET Identity and two roles (User, Administrator)
+- Browse recipes and view details with ingredients, times, difficulty and rating summary
+- Create recipes with a dynamic ingredient list (add and remove rows, default units)
+- Plain-text rendering of user content: HTML tags such as <script> or <br /> are escaped, and line breaks are kept with CSS
+- Search recipes by title, description or ingredient; filter by category, difficulty and maximum total time; sort by date, title, rating or speed
+- Server-side pagination that keeps all active filters in the page links
+- Edit and delete recipes: only the author or an administrator can change a recipe (soft delete)
+- Reviews with a 1-5 rating and comment: one active review per user per recipe, no reviews on your own recipes, authors and administrators can delete reviews; the average rating is calculated in SQL
+- Favorites with an AJAX toggle button (progressive enhancement: it also works without JavaScript) and a paginated "My favorites" page
+- Private weekly meal plans: add recipes to a day and meal (breakfast, lunch, dinner, snack) with the number of servings
+- Shopping list generated from a plan: ingredient quantities are scaled to the planned servings, added up per ingredient and unit (kg and g, l and ml are combined), sorted alphabetically and printable
+- Admin area (Admin, Administrator role only): dashboard with site statistics, category management (create, edit, delete with usage check), recipe moderation (search, pagination, delete) and user management (search, grant or remove the Administrator role)
+- Live notifications with SignalR: recipe authors who are online get a toast when someone reviews or favorites their recipe (live only, notifications are not stored)
+- Custom 404, 500 and generic error pages; unexpected errors are logged and users only see a reference code
+
 ## Architecture
 
 Project | Responsibility
@@ -20,6 +35,10 @@ The Admin area uses the same services as the public site wherever possible (for 
 
 Dependencies point one way only: Web -> Services -> Data -> Common. Controllers stay thin and depend on service interfaces.
 
+### Real-time notifications
+
+INotificationService (Services layer) builds the message and its recipient. IActivityNotifier (Web layer) delivers it through the NotificationHub with IHubContext, so the service layer stays free of SignalR. Controllers call the notifier after a successful action, and a failed notification is logged but never fails the request. The hub accepts authenticated users only and exposes no client-callable methods.
+
 ### UI structure
 
 - _Layout defines the Styles and Scripts sections
@@ -29,6 +48,8 @@ Dependencies point one way only: Web -> Services -> Data -> Common. Controllers 
 - MVC Area Admin with its own _ViewImports, _ViewStart and a nested layout (_AdminLayout) that adds the admin menu on top of the main layout
 
 ## Technologies
+
+- SignalR (WebSockets with automatic fallback) for real-time notifications
 
 ## Database Design
 
@@ -70,6 +91,7 @@ IMealPlanService | Meal plans and entries with ownership and week rules; shoppin
 IAdminCategoryService | Category CRUD for administrators: unique names, deletion only when no recipe uses the category
 IAdminUserService | User listing with search and pagination; granting and removing the Administrator role
 IAdminDashboardService | Site-wide statistics for the admin dashboard
+INotificationService | Decides who is notified about a review or favorite and builds the message (no SignalR dependency)
 
 *Design decisions*
 - Services return purpose-built models (RecipeCardModel, RecipeDetailsModel) instead of entities, using AsNoTracking and projections so only needed columns are loaded.
@@ -97,6 +119,10 @@ IAdminDashboardService | Site-wide statistics for the admin dashboard
 - Entry dates must fall inside the plan's week, servings are range-checked in the service and by a database check constraint, and duplicate meals are rejected
 - All controllers in the Admin area inherit AdminBaseController, which declares [Area("Admin")] and [Authorize(Roles = "Administrator")] once; a unit test fails if any admin controller loses that protection
 - Administrators can't change their own role, so the last administrator can't lock themselves out; role changes update the user's security stamp and the login cookie is re-validated every minute, so removed rights stop working quickly
+- Custom error pages: unhandled exceptions show a generic 500 page with a request reference, no stack trace; the error controller ignores antiforgery so failed POST requests can still render it
+- Security headers on every response: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy and a partial Content-Security-Policy
+- An automated test fails if any POST action is reachable by anonymous users, other than login and registration
+- Notification text is inserted into the page with textContent, never innerHTML
 
 ## Seeding
 
@@ -123,18 +149,3 @@ Run all tests:
 ## Setup Instructions
 
 ## Deployment
-
-## Features
-
-- Registration, login and logout with ASP.NET Identity and two roles (User, Administrator)
-- Browse recipes and view details with ingredients, times, difficulty and rating summary
-- Create recipes with a dynamic ingredient list (add and remove rows, default units)
-- Plain-text rendering of user content: HTML tags such as <script> or <br /> are escaped, and line breaks are kept with CSS
-- Search recipes by title, description or ingredient; filter by category, difficulty and maximum total time; sort by date, title, rating or speed
-- Server-side pagination that keeps all active filters in the page links
-- Edit and delete recipes: only the author or an administrator can change a recipe (soft delete)
-- Reviews with a 1-5 rating and comment: one active review per user per recipe, no reviews on your own recipes, authors and administrators can delete reviews; the average rating is calculated in SQL
-- Favorites with an AJAX toggle button (progressive enhancement: it also works without JavaScript) and a paginated "My favorites" page
-- Private weekly meal plans: add recipes to a day and meal (breakfast, lunch, dinner, snack) with the number of servings
-- Shopping list generated from a plan: ingredient quantities are scaled to the planned servings, added up per ingredient and unit (kg and g, l and ml are combined), sorted alphabetically and printable
-- Admin area (Admin, Administrator role only): dashboard with site statistics, category management (create, edit, delete with usage check), recipe moderation (search, pagination, delete) and user management (search, grant or remove the Administrator role)
