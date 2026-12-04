@@ -16,6 +16,7 @@ namespace PlateWise.Web.Infrastructure
             services.AddScoped<IAdminCategoryService, AdminCategoryService>();
             services.AddScoped<IAdminUserService, AdminUserService>();
             services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+            services.AddScoped<INotificationService, NotificationService>();
 
             return services;
         }
