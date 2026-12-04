@@ -56,6 +56,8 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
+app.UseSecurityHeaders();
+
 app.UseHttpsRedirection();
 app.UseRouting();
 
