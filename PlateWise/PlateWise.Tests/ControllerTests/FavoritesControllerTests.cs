@@ -11,6 +11,7 @@ using PlateWise.Services.Models.Shared;
 using PlateWise.Tests.Helpers;
 using PlateWise.Web.Controllers;
 using PlateWise.Web.ViewModels.Favorites;
+using PlateWise.Web.Notifications;
 using Xunit;
 
 namespace PlateWise.Tests.ControllerTests
@@ -18,12 +19,13 @@ namespace PlateWise.Tests.ControllerTests
     public class FavoritesControllerTests
     {
         private readonly Mock<IFavoriteService> favoriteService = new();
+        private readonly Mock<IActivityNotifier> notifier = new();
         private readonly FavoritesController controller;
         private readonly DefaultHttpContext httpContext;
 
         public FavoritesControllerTests()
         {
-            controller = new FavoritesController(favoriteService.Object);
+            controller = new FavoritesController(favoriteService.Object, notifier.Object);
             httpContext = ControllerTestHelper.AttachUser(controller);
         }
 
@@ -93,6 +95,26 @@ namespace PlateWise.Tests.ControllerTests
             var redirect = Assert.IsType<RedirectToActionResult>(result);
             Assert.Equal("Index", redirect.ActionName);
             Assert.Equal("The recipe does not exist.", controller.TempData["Error"]);
+        }
+
+        [Fact]
+        public async Task Toggle_WhenFavoriteIsAdded_NotifiesTheRecipeAuthor()
+        {
+            favoriteService.Setup(s => s.ToggleAsync(4, "user-1")).ReturnsAsync(true);
+
+            await controller.Toggle(4);
+
+            notifier.Verify(n => n.FavoriteAddedAsync(4, "user-1"), Times.Once);
+        }
+
+        [Fact]
+        public async Task Toggle_WhenFavoriteIsRemoved_DoesNotNotify()
+        {
+            favoriteService.Setup(s => s.ToggleAsync(4, "user-1")).ReturnsAsync(false);
+
+            await controller.Toggle(4);
+
+            notifier.Verify(n => n.FavoriteAddedAsync(It.IsAny<int>(), It.IsAny<string>()), Times.Never);
         }
     }
 }

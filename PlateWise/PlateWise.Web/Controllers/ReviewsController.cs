@@ -5,6 +5,7 @@ using PlateWise.Common.Constants;
 using PlateWise.Services.Contracts;
 using PlateWise.Services.Exceptions;
 using PlateWise.Services.Models.Reviews;
+using PlateWise.Web.Notifications;
 
 namespace PlateWise.Web.Controllers
 {
@@ -12,10 +13,12 @@ namespace PlateWise.Web.Controllers
     public class ReviewsController : Controller
     {
         private readonly IReviewService reviewService;
+        private readonly IActivityNotifier activityNotifier;
 
-        public ReviewsController(IReviewService reviewService)
+        public ReviewsController(IReviewService reviewService, IActivityNotifier activityNotifier)
         {
             this.reviewService = reviewService;
+            this.activityNotifier = activityNotifier;
         }
 
         private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -46,6 +49,8 @@ namespace PlateWise.Web.Controllers
             try
             {
                 await reviewService.CreateAsync(recipeId, userId, model);
+                await activityNotifier.ReviewAddedAsync(recipeId, userId, model.Rating);
+
                 TempData["Success"] = "Thanks! Your review was added.";
             }
             catch (BusinessRuleException ex)

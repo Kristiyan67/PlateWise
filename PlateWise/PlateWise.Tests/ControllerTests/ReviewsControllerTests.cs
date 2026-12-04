@@ -9,6 +9,7 @@ using PlateWise.Services.Exceptions;
 using PlateWise.Services.Models.Reviews;
 using PlateWise.Tests.Helpers;
 using PlateWise.Web.Controllers;
+using PlateWise.Web.Notifications;
 using Xunit;
 
 namespace PlateWise.Tests.ControllerTests
@@ -16,11 +17,12 @@ namespace PlateWise.Tests.ControllerTests
     public class ReviewsControllerTests
     {
         private readonly Mock<IReviewService> reviewService = new();
+        private readonly Mock<IActivityNotifier> notifier = new();
         private readonly ReviewsController controller;
 
         public ReviewsControllerTests()
         {
-            controller = new ReviewsController(reviewService.Object);
+            controller = new ReviewsController(reviewService.Object, notifier.Object);
             ControllerTestHelper.AttachUser(controller);
         }
 
@@ -108,6 +110,28 @@ namespace PlateWise.Tests.ControllerTests
 
             Assert.IsType<RedirectToActionResult>(result);
             reviewService.Verify(s => s.DeleteAsync(9, "admin-1", true), Times.Once);
+        }
+
+        [Fact]
+        public async Task Create_WhenSuccessful_NotifiesTheRecipeAuthor()
+        {
+            await controller.Create(5, new ReviewFormModel { Rating = 4, Comment = "Great dish!" });
+
+            notifier.Verify(n => n.ReviewAddedAsync(5, "user-1", 4), Times.Once);
+        }
+
+        [Fact]
+        public async Task Create_WhenBusinessRuleFails_DoesNotNotify()
+        {
+            reviewService
+                .Setup(s => s.CreateAsync(5, "user-1", It.IsAny<ReviewFormModel>()))
+                .ThrowsAsync(new BusinessRuleException("You have already reviewed this recipe."));
+
+            await controller.Create(5, new ReviewFormModel { Rating = 3, Comment = "Fine." });
+
+            notifier.Verify(
+                n => n.ReviewAddedAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int>()),
+                Times.Never);
         }
     }
 }

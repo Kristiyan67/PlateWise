@@ -6,6 +6,7 @@ using PlateWise.Services.Contracts;
 using PlateWise.Services.Exceptions;
 using PlateWise.Web.ViewModels.Favorites;
 using PlateWise.Web.ViewModels.Shared;
+using PlateWise.Web.Notifications;
 
 namespace PlateWise.Web.Controllers
 {
@@ -13,10 +14,12 @@ namespace PlateWise.Web.Controllers
     public class FavoritesController : Controller
     {
         private readonly IFavoriteService favoriteService;
+        private readonly IActivityNotifier activityNotifier;
 
-        public FavoritesController(IFavoriteService favoriteService)
+        public FavoritesController(IFavoriteService favoriteService, IActivityNotifier activityNotifier)
         {
             this.favoriteService = favoriteService;
+            this.activityNotifier = activityNotifier;
         }
 
         private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -63,6 +66,11 @@ namespace PlateWise.Web.Controllers
             try
             {
                 var isFavorite = await favoriteService.ToggleAsync(recipeId, userId);
+
+                if (isFavorite)
+                {
+                    await activityNotifier.FavoriteAddedAsync(recipeId, userId);
+                }
 
                 if (IsAjaxRequest)
                 {
