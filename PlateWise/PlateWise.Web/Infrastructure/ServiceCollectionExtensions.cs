@@ -1,5 +1,6 @@
 ﻿using PlateWise.Services.Contracts;
 using PlateWise.Services.Implementations;
+using PlateWise.Web.Notifications;
 
 namespace PlateWise.Web.Infrastructure
 {
@@ -17,6 +18,7 @@ namespace PlateWise.Web.Infrastructure
             services.AddScoped<IAdminUserService, AdminUserService>();
             services.AddScoped<IAdminDashboardService, AdminDashboardService>();
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<IActivityNotifier, SignalRActivityNotifier>();
 
             return services;
         }

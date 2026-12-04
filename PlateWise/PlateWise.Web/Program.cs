@@ -5,6 +5,7 @@ using PlateWise.Data;
 using PlateWise.Data.Models;
 using PlateWise.Web.Infrastructure;
 using System.Globalization;
+using PlateWise.Web.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddApplicationServices();
+builder.Services.AddSignalR();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews(options =>
@@ -75,6 +77,8 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+app.MapHub<NotificationHub>(NotificationHub.Path);
 
 await app.MigrateAndSeedAsync();
 
