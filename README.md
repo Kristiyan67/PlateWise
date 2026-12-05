@@ -138,6 +138,13 @@ admin@platewise.com | Admin12345
 
 In production these values are supplied through environment variables, never from source control.
 
+The application also seeds, when the database is empty:
+
+- 10 categories and 40 ingredients with default units (ReferenceDataSeeder)
+- 6 sample recipes written by the administrator (SampleDataSeeder), enabled with the Seed:SampleRecipes setting
+
+All seeders are idempotent and are covered by unit tests.
+
 ## Testing
 
 Unit tests use xUnit with the EF Core InMemory provider. Every test gets its own isolated database through TestDbContextFactory.
@@ -146,6 +153,55 @@ Run all tests:
 
     dotnet test
 
+
+
+Unit tests use xUnit, Moq and the EF Core InMemory provider. Every test gets its own isolated database.
+
+Area | What is tested
+
+Services | Business rules, ownership checks, search and paging, shopping list maths, admin rules, notifications
+Controllers | Action results, model state handling, redirects, authorization attributes
+Infrastructure | Security headers, SignalR notifier, seeding, paging model
+
+**Coverage:** the PlateWise.Services layer has 98% line coverage (measured with Coverlet).
+
+```powershell
+dotnet test
+./scripts/coverage.ps1
+```
+
 ## Setup Instructions
 
-## Deployment
+**Prerequisites:** .NET 10 SDK, SQL Server (LocalDB comes with Visual Studio) and Git.
+
+```powershell
+git clone https://github.com/Kristiyan67/PlateWise.git
+cd PlateWise
+dotnet run --project PlateWise.Web
+```
+
+Or open PlateWise.sln in Visual Studio and press **F5** with PlateWise.Web as the startup project.
+
+On the first start the application creates the database, applies the migrations and seeds the data (see **Seeding**). The default connection string uses LocalDB ((localdb)\MSSQLLocalDB).
+
+The demo administrator and the sample recipes are configured in appsettings.Development.json, which the default launch profile uses.
+
+Log in with the demo administrator: admin@platewise.com / Admin12345.
+
+## Deployment readiness
+
+The application is not hosted publicly. It runs locally (see **Setup Instructions**), and it is prepared for hosting on Azure App Service with Azure SQL or any host that runs ASP.NET Core:
+
+- Migrations and seeding run automatically at startup
+- All configuration comes from appsettings*.json or environment variables, so no secrets are stored in the repository: connection string (ConnectionStrings__DefaultConnection), administrator (Seed__AdminEmail, Seed__AdminPassword, Seed__AdminDisplayName) and sample data (Seed__SampleRecipes)
+- Transient SQL errors are retried automatically (EnableRetryOnFailure), which suits databases that pause when idle
+- Custom error pages hide exception details in Production
+- SignalR uses WebSockets with automatic fallback to long polling
+
+## Bonus features
+
+- **SignalR** live notifications for recipe authors (reviews and favorites)
+- **AJAX** favorite toggle with progressive enhancement (works without JavaScript)
+- **View components** (RecipeReviews, FavoriteButton) and a nested layout for the Admin area
+- **Security extras**: response security headers and automated authorization tests
+- **Coverage script** (scripts/coverage.ps1) that reproduces the coverage number

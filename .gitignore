@@ -427,3 +427,10 @@ FodyWeavers.xsd
 
 TestResults/
 coveragereport/
+
+*.pubxml
+*.pubxml.user
+publish/
+publish.zip
+TestResults/
+coveragereport/
