@@ -20,12 +20,19 @@ namespace PlateWise.Web.Infrastructure
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
+            var adminEmail = app.Configuration["Seed:AdminEmail"];
+
             await IdentitySeeder.SeedAsync(
                 roleManager,
                 userManager,
-                app.Configuration["Seed:AdminEmail"],
+                adminEmail,
                 app.Configuration["Seed:AdminPassword"],
                 app.Configuration["Seed:AdminDisplayName"] ?? "Administrator");
+
+            if (app.Configuration.GetValue<bool>("Seed:SampleRecipes"))
+            {
+                await SampleDataSeeder.SeedAsync(context, adminEmail);
+            }
         }
     }
 }
